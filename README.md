@@ -12,4 +12,6 @@ A standalone, buildless Three.js viewer of the wire and recycled-glass sculpture
 
 No npm installation, build step, external CDN or server-side code is needed.
 
+The WebGL scene places the installation in a minimal plaster and limestone gallery, built in `gallery.js` with small procedural textures. Include `gallery.js` beside `scene.js` when publishing. The room uses inward-facing surfaces so walls do not block the artwork when orbiting outside them. The original artwork, lighting, shadows, and camera controls are preserved. Browsers without WebGL continue to use the original pre-rendered views.
+
 The included Three.js distribution is licensed under the MIT license (see `vendor/LICENSE`). This license does not apply to the artwork or the reconstructed 3D model.

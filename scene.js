@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {createGallery} from './gallery.js';
 const root=document.querySelector('#stage'),loading=document.querySelector('#loading');
 let renderer;
 try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});}catch(e){import('./fallback.js').then(m=>m.startFallback(root,loading));}
@@ -12,8 +13,7 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 root.appendChild(renderer.domElement);renderer.domElement.setAttribute('tabindex','0');renderer.domElement.setAttribute('aria-label','Drag to orbit the table and sculptures. Use arrow keys and plus or minus to navigate.');
 const scene=new THREE.Scene();
-scene.background=new THREE.Color('#efede8');
-scene.fog=new THREE.FogExp2('#efede8',.045);
+scene.background=new THREE.Color('#e8e1d5');
 const camera=new THREE.PerspectiveCamera(36,innerWidth/innerHeight,.025,50);
 const target=new THREE.Vector3(0,.39,0);
 const initial=new THREE.Vector3(1.25,1.06,1.53);
@@ -33,8 +33,7 @@ key.castShadow=true;key.shadow.mapSize.set(4096,4096);
 Object.assign(key.shadow.camera,{left:-1.4,right:1.4,top:1.4,bottom:-1.4,near:.1,far:8});
 key.shadow.bias=-.00014;key.shadow.normalBias=.0005;key.shadow.radius=3;
 const fill=new THREE.DirectionalLight(0xdbeeff,1.08);fill.position.set(2.0,2.0,-2.3);scene.add(fill);
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({color:0xeeeae3,roughness:.92}));
-floor.rotation.x=-Math.PI/2;floor.position.y=-.001;floor.receiveShadow=true;scene.add(floor);
+scene.add(createGallery());
 // Slight pool of diffuse contact shadow beneath the installation.
 const texCanvas=document.createElement('canvas');texCanvas.width=texCanvas.height=256;
 const ctx=texCanvas.getContext('2d'),grad=ctx.createRadialGradient(128,128,0,128,128,128);
@@ -73,7 +72,7 @@ new GLTFLoader().load('./wire-garden.glb',g=>{
   }
  });
  loading.classList.add('ready');setTimeout(()=>loading.remove(),700);
-},p=>{},err=>{console.error(err);loading.innerHTML='<span>The 3D model could not load. Try refreshing, or download the .glb file.</span>';});
+},p=>{},err=>{console.error(err);loading.innerHTML='<span>The installation could not load. Please try refreshing the page.</span>';});
 let transition=null;
 function fly(pos,targ=target){transition={from:camera.position.clone(),to:pos.clone(),tfrom:controls.target.clone(),tto:targ.clone(),start:performance.now()};}
 document.querySelector('#reset').onclick=()=>fly(target.clone().add(initial.clone().sub(target).multiplyScalar(fitDistance())));
