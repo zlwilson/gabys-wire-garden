@@ -3,6 +3,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {createGallery} from './gallery.js';
+import {loosenWires} from './wire-detail.js';
 const root=document.querySelector('#stage'),loading=document.querySelector('#loading');
 let renderer;
 try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});}catch(e){import('./fallback.js').then(m=>m.startFallback(root,loading));}
@@ -86,7 +87,7 @@ function woodTexture(){
 }
 const grain=woodTexture();
 new GLTFLoader().load('./wire-garden.glb',g=>{
- model=g.scene;scene.add(model);
+ model=g.scene;loosenWires(model);scene.add(model);
  model.traverse(o=>{
   if(!o.isMesh)return;
   o.receiveShadow=true;

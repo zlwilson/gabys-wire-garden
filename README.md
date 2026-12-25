@@ -12,6 +12,8 @@ A standalone, buildless Three.js viewer of the wire and recycled-glass sculpture
 
 No npm installation, build step, external CDN or server-side code is needed.
 
+Include `wire-detail.js` beside `scene.js` when publishing. It adds deterministic, uneven bends to the existing wire tubes once at load time, with pinned endpoints and branch roots. Glass, foil, table geometry, and materials are unchanged; the original GLB is preserved.
+
 The WebGL scene places the installation in a minimal plaster and limestone gallery, built in `gallery.js` with small procedural textures. Include `gallery.js` beside `scene.js` when publishing. The room uses inward-facing surfaces so walls do not block the artwork when orbiting outside them. A cursor-following warm spotlight and restrained ambient fill illuminate the installation, with real shadows from the opaque parts of the model. Glass stays transmissive rather than casting opaque shadows. Mouse or pen movement smoothly moves the overhead light in camera-relative directions; leaving the canvas returns it to its original position. Touch gestures keep their existing camera behavior. The 2048px shadow map updates while the light moves and is reused once it settles. The original artwork and camera controls are preserved. Browsers without WebGL continue to use the original pre-rendered views.
 
 The included Three.js distribution is licensed under the MIT license (see `vendor/LICENSE`). This license does not apply to the artwork or the reconstructed 3D model.
