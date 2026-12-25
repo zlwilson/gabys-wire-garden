@@ -37,10 +37,11 @@ export function createGallery(){
   color:0xd3c9b7,map:surfaceTexture(true),roughness:.92
  });
  // Interior-facing planes let the near wall disappear if the camera orbits
- // outside the room. No camera limits, lighting, or shadow effects are added.
+ // outside the room, preserving the existing orbit controls.
  function panel(name,width,height,x,y,z,rotationY=0){
   const mesh=new THREE.Mesh(new THREE.PlaneGeometry(width,height),plaster);
   mesh.name=name;mesh.position.set(x,y,z);mesh.rotation.y=rotationY;
+  mesh.receiveShadow=true;
   gallery.add(mesh);return mesh;
  }
  const width=9,depth=10,height=5.8;

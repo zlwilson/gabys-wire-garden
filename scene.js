@@ -26,20 +26,54 @@ controls.minDistance=.44;controls.maxDistance=5;controls.maxPolarAngle=Math.PI*.
 controls.minPolarAngle=.015;controls.listenToKeyEvents(window);controls.update();
 const pmrem=new THREE.PMREMGenerator(renderer);
 const room=new RoomEnvironment();const env=pmrem.fromScene(room,.04);
-scene.environment=env.texture;scene.environmentIntensity=.96;room.dispose();pmrem.dispose();
-const hemi=new THREE.HemisphereLight(0xfff6e9,0x9b9b98,1.45);scene.add(hemi);
-const key=new THREE.DirectionalLight(0xffefd9,3.0);key.position.set(-2.8,3.7,1.9);scene.add(key);
-key.castShadow=true;key.shadow.mapSize.set(4096,4096);
-Object.assign(key.shadow.camera,{left:-1.4,right:1.4,top:1.4,bottom:-1.4,near:.1,far:8});
-key.shadow.bias=-.00014;key.shadow.normalBias=.0005;key.shadow.radius=3;
-const fill=new THREE.DirectionalLight(0xdbeeff,1.08);fill.position.set(2.0,2.0,-2.3);scene.add(fill);
+scene.environment=env.texture;scene.environmentIntensity=.38;room.dispose();pmrem.dispose();
+// A warm gallery spotlight, with restrained bounce to retain detail in glass
+// and in the shaded side of the table.
+const hemi=new THREE.HemisphereLight(0xfff6e9,0x9b9b98,.45);scene.add(hemi);
+const key=new THREE.SpotLight(0xffefd9,90,14,.62,.65,2);
+key.position.set(-2.5,4.4,1.8);key.target.position.set(0,.3,0);
+scene.add(key,key.target);
+key.castShadow=true;key.shadow.mapSize.set(2048,2048);
+key.shadow.camera.near=.1;key.shadow.camera.far=14;
+key.shadow.bias=-.00002;key.shadow.normalBias=.001;
+const fill=new THREE.DirectionalLight(0xe4edff,.15);fill.position.set(2.0,2.0,-2.3);scene.add(fill);
+// Reuse the shadow map whenever the light has settled.
+renderer.shadowMap.autoUpdate=false;
+const lightHome=key.position.clone(),lightDestination=lightHome.clone();
+const lightPointer=new THREE.Vector2(),lightRight=new THREE.Vector3(),lightDepth=new THREE.Vector3();
+let lightPointerActive=false;
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(e.pointerType==='touch')return;
+ const bounds=renderer.domElement.getBoundingClientRect();
+ lightPointer.set(
+  THREE.MathUtils.clamp((e.clientX-bounds.left)/bounds.width*2-1,-1,1),
+  THREE.MathUtils.clamp(1-(e.clientY-bounds.top)/bounds.height*2,-1,1)
+ );
+ lightPointerActive=true;
+});
+function releaseLightPointer(){lightPointerActive=false;}
+renderer.domElement.addEventListener('pointerleave',releaseLightPointer);
+renderer.domElement.addEventListener('pointercancel',releaseLightPointer);
+addEventListener('blur',releaseLightPointer);
+function updateSpotlight(delta){
+ lightDestination.copy(lightHome);
+ if(lightPointerActive){
+  // Camera-relative floor axes keep cursor directions intuitive after orbiting,
+  // including top view. Moving the source changes the actual cast shadows.
+  lightRight.setFromMatrixColumn(camera.matrixWorld,0);lightRight.y=0;lightRight.normalize();
+  lightDepth.crossVectors(lightRight,camera.up).normalize();
+  lightDestination.addScaledVector(lightRight,lightPointer.x*1.6)
+   .addScaledVector(lightDepth,-lightPointer.y*1.4);
+  lightDestination.x=THREE.MathUtils.clamp(lightDestination.x,-3.9,3.9);
+  lightDestination.z=THREE.MathUtils.clamp(lightDestination.z,-4.3,4.3);
+ }
+ if(key.position.distanceToSquared(lightDestination)>0){
+  key.position.lerp(lightDestination,1-Math.exp(-8*delta));
+  if(key.position.distanceToSquared(lightDestination)<.000001)key.position.copy(lightDestination);
+  renderer.shadowMap.needsUpdate=true;
+ }
+}
 scene.add(createGallery());
-// Slight pool of diffuse contact shadow beneath the installation.
-const texCanvas=document.createElement('canvas');texCanvas.width=texCanvas.height=256;
-const ctx=texCanvas.getContext('2d'),grad=ctx.createRadialGradient(128,128,0,128,128,128);
-grad.addColorStop(0,'rgba(55,42,26,.18)');grad.addColorStop(.48,'rgba(55,42,26,.09)');grad.addColorStop(1,'rgba(55,42,26,0)');ctx.fillStyle=grad;ctx.fillRect(0,0,256,256);
-const contact=new THREE.Mesh(new THREE.PlaneGeometry(1.8,2.0),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(texCanvas),transparent:true,depthWrite:false}));
-contact.rotation.x=-Math.PI/2;contact.position.y=.001;scene.add(contact);
 let model;
 function woodTexture(){
  const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=256;const c=canvas.getContext('2d');
@@ -71,6 +105,7 @@ new GLTFLoader().load('./wire-garden.glb',g=>{
    }
   }
  });
+ renderer.shadowMap.needsUpdate=true;
  loading.classList.add('ready');setTimeout(()=>loading.remove(),700);
 },p=>{},err=>{console.error(err);loading.innerHTML='<span>The installation could not load. Please try refreshing the page.</span>';});
 let transition=null;
@@ -82,9 +117,11 @@ document.querySelector('#in').onclick=()=>zoom(.76);document.querySelector('#out
 controls.addEventListener('start',()=>transition=null);
 renderer.domElement.addEventListener('keydown',e=>{if(e.key==='+'||e.key==='='){e.preventDefault();zoom(.8)}else if(e.key==='-'){e.preventDefault();zoom(1.25)}else if(e.key==='Home'){e.preventDefault();document.querySelector('#reset').click()}});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+let previousFrame=performance.now();
 function loop(now){
+ const delta=Math.min(Math.max((now-previousFrame)/1000,0),.05);previousFrame=now;
  if(transition){const {from,to,tfrom,tto,start}=transition;let t=Math.min(1,(now-start)/700);t=t*t*(3-2*t);camera.position.lerpVectors(from,to,t);controls.target.lerpVectors(tfrom,tto,t);if(t>=1)transition=null;}
- controls.update();renderer.render(scene,camera);requestAnimationFrame(loop);
+ controls.update();updateSpotlight(delta);renderer.render(scene,camera);requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
 
